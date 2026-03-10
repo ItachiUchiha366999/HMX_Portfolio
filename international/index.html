@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HANUMATRIX | Global Backend</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    @font-face { font-family: 'Agnifa'; src: url('../HMX_assets/agnifa.otf') format('opentype'); font-weight: normal; font-style: normal; }
+    
+    :root[data-theme="dark"] {
+      --bg-base: #010408; --bg-glass: rgba(10, 16, 24, 0.45); --bg-surface: rgba(15, 20, 30, 0.6); --bg-hover: rgba(25, 30, 40, 0.8);
+      --text-main: #ffffff; --text-dim: #7d8894; --text-muted: #556270;
+      --border-thin: rgba(255, 255, 255, 0.1); --border-hard: rgba(255, 255, 255, 0.25);
+      --accent: #06b6d4; --accent-dim: rgba(6, 182, 212, 0.15); --accent-glow: rgba(6, 182, 212, 0.4);
+      --logo-full: url('../HMX_assets/HMX_White.png'); --sys-ok: #06b6d4; --sys-warn: #ef4444;
+      --logo-bg-size: 180px auto;
+    }
+    :root[data-theme="light"] {
+      --bg-base: #e6ebf0; --bg-glass: rgba(230, 235, 240, 0.7); --bg-surface: rgba(255, 255, 255, 0.8); --bg-hover: #ffffff;
+      --text-main: #0a1018; --text-dim: #556270; --text-muted: #7d8894;
+      --border-thin: rgba(0, 0, 0, 0.1); --border-hard: rgba(0, 0, 0, 0.25);
+      --accent: #0891b2; --accent-dim: rgba(8, 145, 178, 0.15); --accent-glow: rgba(8, 145, 178, 0.4);
+      --logo-full: url('../HMX_assets/HMX_Black.png'); --sys-ok: #0891b2; --sys-warn: #dc2626;
+      --logo-bg-size: contain;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+      background: var(--bg-base); color: var(--text-main);
+      overflow-x: hidden; line-height: 1.5; transition: background 0.5s, color 0.5s;
+    }
+    ::selection { background: var(--text-main); color: var(--bg-base); }
+
+    /* Video Background */
+    .video-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .video-bg video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.6;
+      transform: scale(1.05); /* Avoid edge artifacts */
+      transition: filter 0.8s ease, opacity 0.8s ease;
+    }
+
+    :root[data-theme="light"] .video-bg video {
+      filter: invert(1) hue-rotate(180deg) contrast(1.2);
+      opacity: 0.3; /* Wash it out gracefully for light mode */
+    }
+
+    .topbar { position: fixed; top: 16px; left: 24px; right: 24px; height: 80px; background: var(--bg-glass); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid var(--border-hard); border-radius: 40px; display: flex; justify-content: space-between; align-items: center; padding: 0 40px; z-index: 100; box-shadow: 0 10px 30px rgba(0,0,0,0.1); transition: all 0.3s; }
+    .brand-cluster, .action-cluster { display: flex; align-items: center; gap: 20px; height: 100%; }
+    .brand-logo { width: 200px; height: 44px; background-image: var(--logo-full); background-size: var(--logo-bg-size); background-repeat: no-repeat; background-position: left center; transition: background-image 0.5s ease; flex-shrink: 0;}
+    .module-tag { font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 4px 10px; border: 1px solid var(--accent); color: var(--accent); letter-spacing: 1px; border-radius: 20px; }
+    .theme-toggle { width: 40px; height: 40px; border: 1px solid var(--border-thin); background: transparent; color: var(--text-main); display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; transition: all 0.2s; }
+    .theme-toggle:hover { background: var(--bg-surface); border-color: var(--border-hard); }
+    .contact-btn { font-family: 'JetBrains Mono', monospace; font-size: 12px; text-decoration: none; color: var(--text-main); border: 1px solid var(--border-thin); padding: 10px 20px; border-radius: 40px; text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s; }
+    .contact-btn:hover { background: var(--text-main); color: var(--bg-base); }
+
+    .content-wrapper { position: relative; z-index: 10; padding-top: 120px; }
+
+    .hero { min-height: 85vh; display: grid; grid-template-columns: 1fr 1fr; padding: 40px 48px; gap: 60px; align-items: center; }
+    .tech-hash { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-dim); margin-bottom: 24px; letter-spacing: 1px; }
+    .hero h1 { font-size: clamp(3rem, 5vw, 5.5rem); font-weight: 500; line-height: 1.1; letter-spacing: -2px; margin-bottom: 24px; overflow: hidden; }
+    .hero h1 .serif { font-family: 'Agnifa', serif; font-style: italic; color: var(--accent); font-weight: normal; }
+    .hero-p { font-size: 1.15rem; color: var(--text-dim); max-width: 520px; line-height: 1.6; }
+    .reveal-text { display: inline-block; opacity: 0; transform: translateY(40px) scale(0.95); filter: blur(12px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+    
+    .big-win { margin-top: 40px; padding: 24px; background: var(--bg-surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--accent); border-radius: 16px; max-width: 520px; box-shadow: 0 10px 40px var(--accent-dim); }
+    .bw-title { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--accent); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+    .bw-stat { font-size: 1.8rem; font-weight: 500; letter-spacing: -1px; color: var(--text-main); margin-bottom: 8px; line-height: 1.1;}
+    .bw-desc { color: var(--text-dim); font-size: 0.95rem; }
+
+    .data-panel { background: var(--bg-surface); backdrop-filter: blur(24px); border: 1px solid var(--border-hard); border-radius: 24px; width: 100%; padding: 32px; display: flex; flex-direction: column; gap: 24px; position: relative; overflow: hidden;}
+    .dp-header { display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-thin); padding-bottom: 16px; font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; color: var(--text-dim); }
+    .dp-indicator { display: flex; align-items: center; gap: 8px; color: var(--sys-ok); }
+    .dot { width: 6px; height: 6px; background: var(--sys-ok); border-radius: 50%; box-shadow: 0 0 8px var(--sys-ok); animation: pulse 2s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+    
+    .metric-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .metric-box { border: 1px solid var(--border-thin); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px; background: var(--bg-glass); }
+    .m-lbl { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-dim); }
+    .m-val { font-size: 2rem; font-weight: 500; color: var(--text-main); letter-spacing: -1px; line-height: 1; }
+    .m-sub { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--accent); }
+
+    .term-vis { flex-grow: 1; border: 1px dashed var(--border-thin); border-radius: 12px; background: var(--bg-base); padding: 16px; font-family: 'JetBrains Mono', monospace; font-size: 11px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; height: 140px; margin-top: 8px;}
+    .term-line { margin-bottom: 4px; color: var(--text-dim); }
+    .t-ok { color: var(--accent); }
+
+    .section-layer { padding: 100px 48px; border-top: 1px solid var(--border-thin); background: var(--bg-glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+    .section-header { text-align: center; margin-bottom: 80px; }
+    .section-header h2 { font-size: 3rem; font-weight: 500; letter-spacing: -1px; margin-bottom: 16px; }
+    .section-header p { color: var(--text-dim); font-size: 1.15rem; max-width: 720px; margin: 0 auto; line-height: 1.6; }
+
+    .features-grid { display: grid; grid-template-columns: 1fr; gap: 40px; max-width: 1000px; margin: 0 auto; }
+    .feature-row { display: grid; grid-template-columns: 48px 1fr 340px; gap: 32px; padding: 40px; background: var(--bg-surface); border: 1px solid var(--border-thin); border-radius: 24px; transition: transform 0.3s, border-color 0.3s; }
+    .feature-row:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .f-icon { width: 48px; height: 48px; border-radius: 12px; background: var(--accent-dim); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+    .f-content h3 { font-size: 1.5rem; font-weight: 500; margin-bottom: 12px; letter-spacing: -0.5px; }
+    .f-content p { color: var(--text-dim); font-size: 1rem; line-height: 1.6; margin-bottom: 24px; }
+    
+    .pill-cluster { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { border: 1px solid var(--border-thin); padding: 4px 12px; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-main); border-radius: 12px; }
+
+    .f-data { background: var(--bg-glass); border: 1px solid var(--border-thin); border-radius: 16px; padding: 24px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-dim); display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+    .fd-row { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--border-thin); padding-bottom: 8px; }
+    .fd-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .fd-val { color: var(--text-main); font-weight: 500;}
+
+    .process-timeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; position: relative; margin-top: 40px; }
+    .process-line { position: absolute; top: 24px; left: 40px; right: 40px; height: 1px; background: var(--border-hard); z-index: 1; }
+    .phase-step { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .phase-dot { width: 48px; height: 48px; border-radius: 50%; background: var(--bg-surface); border: 2px solid var(--accent); color: var(--text-main); display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 14px; margin-bottom: 24px; box-shadow: 0 0 20px var(--bg-base); transition: transform 0.3s; }
+    .phase-step:hover .phase-dot { transform: scale(1.1); background: var(--accent); color: var(--bg-base); }
+    .phase-step h4 { font-size: 1.1rem; font-weight: 500; margin-bottom: 12px; color: var(--text-main); }
+    .phase-step p { font-size: 0.9rem; color: var(--text-dim); line-height: 1.5; }
+
+    .tco-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; max-width: 900px; margin: 0 auto; }
+    .tco-card { background: var(--bg-surface); border: 1px solid var(--border-thin); border-radius: 24px; padding: 48px; }
+    .tc-rent { opacity: 0.7; }
+    .tc-own { border-color: var(--accent); position: relative; overflow: hidden;}
+    .tc-own::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: var(--accent); }
+    
+    .tco-title { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 32px; display: inline-block; padding: 6px 12px; border-radius: 6px; }
+    .tc-rent .tco-title { background: var(--border-thin); color: var(--text-main); }
+    .tc-own .tco-title { background: var(--accent-dim); color: var(--accent); }
+
+    .tco-item { display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 1px dashed var(--border-thin); font-size: 1rem; }
+    .tco-item:last-child { border-bottom: none; }
+    .val-bad { color: var(--sys-warn); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+    .val-good { color: var(--sys-ok); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+
+    .terminal-cta { background: var(--bg-surface); border: 1px solid var(--border-hard); border-radius: 24px; padding: 100px 48px; margin: 80px 48px; text-align: center; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+    .t-cmd { font-family: 'JetBrains Mono', monospace; color: var(--text-dim); font-size: 14px; margin-bottom: 24px; }
+    .t-cmd span { color: var(--accent); }
+    .btn-action { display: inline-flex; align-items: center; gap: 12px; background: var(--text-main); color: var(--bg-base); padding: 18px 40px; font-weight: 500; font-size: 1rem; text-decoration: none; border-radius: 40px; transition: all 0.3s; margin-top: 32px; }
+    .btn-action:hover { transform: translateY(-4px); box-shadow: 0 10px 30px rgba(255,255,255,0.1); }
+    :root[data-theme="light"] .btn-action:hover { box-shadow: 0 10px 30px rgba(0,0,0,0.15); }
+
+    @media (max-width: 1024px) {
+      .topbar { left: 16px; right: 16px; padding: 0 20px; }
+      .brand-logo { width: 140px; }
+      .module-tag { display: none; }
+      :root[data-theme="dark"] { --logo-bg-size: 140px auto; }
+      .hero { grid-template-columns: 1fr; padding: 40px 24px; text-align: center; }
+      .hero-text { align-items: center; }
+      .hero h1 { font-size: 3.5rem; }
+      .big-win { text-align: left; margin: 40px auto; }
+      .feature-row { grid-template-columns: 1fr; padding: 32px 24px; }
+      .f-icon { margin-bottom: 16px; }
+      .process-timeline { grid-template-columns: 1fr; gap: 40px; text-align: left; }
+      .process-line { display: none; }
+      .phase-step { flex-direction: row; text-align: left; gap: 24px; }
+      .phase-dot { margin-bottom: 0; min-width: 48px; }
+      .tco-grid { grid-template-columns: 1fr; }
+      .section-layer { padding: 80px 24px; }
+      .terminal-cta { padding: 60px 24px; margin: 40px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Video Background -->
+  <div class="video-bg">
+    <video id="bgVideo" autoplay loop muted playsinline crossorigin="anonymous"></video>
+  </div>
+
+  <nav class="topbar reveal" style="transition-delay: 0.05s;">
+    <div class="brand-cluster">
+      <a href="../index.html" class="brand-logo" aria-label="Hanumatrix Home"></a>
+      <div class="module-tag">MOD-//INTL</div>
+    </div>
+    <div class="action-cluster">
+      <button class="theme-toggle" id="themeToggle"><i data-lucide="moon" id="themeIcon"></i></button>
+      <a href="mailto:connect@hanumatrix.com" class="contact-btn">Connect</a>
+    </div>
+  </nav>
+
+  <main class="content-wrapper">
+    <section class="hero">
+      <div class="hero-text">
+        <div class="tech-hash reveal">SYS.BOOT // TARGET: GLOBAL_FRAPPE_ECOSYSTEM // APIS: RESPONDING</div>
+        <h1>
+          <span class="reveal-text" style="transition-delay: 0.1s;">Global</span> <br>
+          <span class="reveal-text serif" style="transition-delay: 0.25s;">Backend.</span>
+        </h1>
+        <p class="hero-p reveal" style="transition-delay: 0.2s;">An elite Frappe framework engineering squadron working with international implementation partners. We construct bespoke headless API gateways and pure Python backend architectures serving modern Next.js frontends.</p>
+
+        <div class="big-win reveal" style="transition-delay: 0.3s;">
+          <div class="bw-title">Post-Deployment Metric</div>
+          <div class="bw-stat">100% Decoupled System.</div>
+          <div class="bw-desc">Escape the restrictive Frappe desk UI securely. Your custom Next.js frontend connects via JWT-authenticated REST Endpoints. Enjoy infinite scaling capacity without the punishing per-user SaaS tax.</div>
+        </div>
+      </div>
+
+      <div class="hero-data reveal" style="transition-delay: 0.2s;">
+        <div class="data-panel">
+          <div class="dp-header">
+            <span>LIVE_METRICS // API.GATEWAY</span>
+            <span class="dp-indicator"><div class="dot"></div>STABLE</span>
+          </div>
+          <div class="metric-row">
+            <div class="metric-box">
+              <span class="m-lbl">Uptime SLI</span>
+              <span class="m-val">99.99%</span>
+              <span class="m-sub">Global Replication</span>
+            </div>
+            <div class="metric-box">
+              <span class="m-lbl">REST Latency</span>
+              <span class="m-val">64ms</span>
+              <span class="m-sub">API / RPC Routing</span>
+            </div>
+          </div>
+          <div class="term-vis" id="simTerm">
+            <div class="term-line">> Initializing REST gateway... <span class="t-ok">OK</span></div>
+            <div class="term-line">> Fetching DocType schema... <span class="t-ok">OK</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-layer reveal">
+      <div class="section-header">
+        <h2>System Capabilities</h2>
+        <p>You cannot deploy standard Frappe apps without understanding underlying Python security. We architect robust custom Frappe applications and secure Headless endpoints.</p>
+      </div>
+      
+      <div class="features-grid">
+        <div class="feature-row reveal">
+          <div class="f-icon"><i data-lucide="layout"></i></div>
+          <div class="f-content">
+            <h3>Strict Schema & DocTypes</h3>
+            <p>We do not just install modules; we define rigorous exact schema requirements. Data modeling, server scripts, and strict permission-checked user roles define the core Frappe matrix foundation before a frontend hits it.</p>
+            <div class="pill-cluster">
+              <span class="pill">CUSTOM_APP</span><span class="pill">STRICT_MVC</span><span class="pill">ROLE_PROFILES</span>
+            </div>
+          </div>
+          <div class="f-data">
+            <div class="fd-row"><span>Custom Target:</span> <span class="fd-val">HmxCore_App</span></div>
+            <div class="fd-row"><span>Backend Python:</span> <span class="fd-val">v3.11</span></div>
+            <div class="fd-row"><span>Status:</span> <span class="fd-val" style="color:var(--sys-ok);">STABLE</span></div>
+          </div>
+        </div>
+
+        <div class="feature-row reveal">
+          <div class="f-icon"><i data-lucide="webhook"></i></div>
+          <div class="f-content">
+            <h3>REST / Whitelisted Gateway</h3>
+            <p>Out-of-the-box Frappe APIs aren't fast enough. We construct optimized server-side RPC functions and whitelisted methods mapped specifically to power heavy single-page apps (SPAs) immediately.</p>
+            <div class="pill-cluster">
+              <span class="pill">WHITELISTED_RPC</span><span class="pill">JWT_AUTH</span><span class="pill">WEBSOCKETS</span>
+            </div>
+          </div>
+          <div class="f-data">
+            <div class="fd-row"><span>Active APIs:</span> <span class="fd-val">42 Endpoints</span></div>
+            <div class="fd-row"><span>Token Auth:</span> <span class="fd-val" style="color:var(--sys-ok);">VERIFIED</span></div>
+            <div class="fd-row"><span>Edge Ping:</span> <span class="fd-val" style="color:var(--accent);">64ms</span></div>
+          </div>
+        </div>
+
+        <div class="feature-row reveal">
+          <div class="f-icon"><i data-lucide="server"></i></div>
+          <div class="f-content">
+            <h3>VPC Docker Deployments</h3>
+            <p>A backend is meaningless without security. We setup isolated Docker containers securely pushed to AWS/GCP pipelines. Your databases communicate natively via hardened internal subnets, immune to exterior routing.</p>
+            <div class="pill-cluster">
+              <span class="pill">DOCKER_SWARM</span><span class="pill">CI_CD_ACTIONS</span><span class="pill">AWS_VPC</span>
+            </div>
+          </div>
+          <div class="f-data">
+            <div class="fd-row"><span>Node Count:</span> <span class="fd-val">3 Replicas</span></div>
+            <div class="fd-row"><span>GitHub Sync:</span> <span class="fd-val">Active</span></div>
+            <div class="fd-row"><span>Container Health:</span> <span class="fd-val" style="color:var(--sys-ok);">OK</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- The 5 Step Process -->
+    <section class="section-layer reveal">
+      <div class="section-header">
+        <h2>Deployment Architecture</h2>
+        <p>Software implementation shouldn't be a 14-month gamble. We utilize a rigid, phased methodology ensuring robust backend scaling entirely through source code handover.</p>
+      </div>
+
+      <div class="process-timeline">
+        <div class="process-line"></div>
+        <div class="phase-step reveal">
+          <div class="phase-dot">01</div>
+          <h4>Schema Discovery</h4>
+          <p>We document data flow absolutely. We finalize required Document types, relations, linked fields, and naming rules before touching code.</p>
+        </div>
+        <div class="phase-step reveal" style="transition-delay: 0.1s;">
+          <div class="phase-dot">02</div>
+          <h4>Matrix Build</h4>
+          <p>Custom Frappe app scaffolding generated. Controller classes structured. Role permission hierarchies mapped into the active framework.</p>
+        </div>
+        <div class="phase-step reveal" style="transition-delay: 0.2s;">
+          <div class="phase-dot">03</div>
+          <h4>Gateway Exposal</h4>
+          <p>We script the Whitelisted python functions. Authentication tokens mapped out to securely handle external payload calls by your frontend dev team.</p>
+        </div>
+        <div class="phase-step reveal" style="transition-delay: 0.3s;">
+          <div class="phase-dot">04</div>
+          <h4>Dev UI Test</h4>
+          <p>We coordinate with Next.js/React developers. Network tabs are audited to verify sub-100ms load responses for JSON payloads.</p>
+        </div>
+        <div class="phase-step reveal" style="transition-delay: 0.4s;">
+          <div class="phase-dot">05</div>
+          <h4>Escrow & Launch</h4>
+          <p>Containers are initialized via CI/CD. The pure open-source logic sits in your GitHub repo, running flawlessly in production.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-layer reveal">
+      <div class="section-header">
+        <h2>Total Cost of Ownership</h2>
+        <p>If you're paying per endpoint or per-user per-month on backend tools like Xano or Supabase, you don't scale globally.</p>
+      </div>
+      
+      <div class="tco-grid">
+        <div class="tco-card tc-rent reveal">
+          <div class="tco-title">Rented BaaS (Backend-as-a-Service)</div>
+          <div class="tco-item"><span>User Scaling Cost</span> <span class="val-bad">High (Pay per API hit)</span></div>
+          <div class="tco-item"><span>Code Sovereignty</span> <span class="val-bad">Cloud Locked</span></div>
+          <div class="tco-item"><span>Data Security</span> <span class="val-bad">External DB Hosted</span></div>
+          <div class="tco-item"><span>Business Logic</span> <span class="val-bad">No-Code Limits</span></div>
+        </div>
+
+        <div class="tco-card tc-own reveal" style="transition-delay: 0.2s;">
+          <div class="tco-title">Hanumatrix Architecture</div>
+          <div class="tco-item"><span>User Scaling Cost</span> <span class="val-good">₹0 (Infinite APIs)</span></div>
+          <div class="tco-item"><span>Code Sovereignty</span> <span class="val-good">Source Code Included</span></div>
+          <div class="tco-item"><span>Data Security</span> <span class="val-good">Your Private VPC</span></div>
+          <div class="tco-item"><span>Business Logic</span> <span class="val-good">Direct Python Scripting</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="terminal-cta reveal">
+      <div class="t-cmd"><span>></span> root@hmx-intl:~$ EXECUTE discovery_call.sh</div>
+      <h2 style="font-size: 3rem; margin-bottom: 24px; font-weight: 500; letter-spacing: -1px;">Scale Without Limits.</h2>
+      <a href="mailto:connect@hanumatrix.com" class="btn-action">Initiate Architecture Discussion <i data-lucide="arrow-right"></i></a>
+    </section>
+  </main>
+
+  <script>
+    lucide.createIcons();
+
+    const tf = document.getElementById('themeToggle'), ti = document.getElementById('themeIcon'), h = document.documentElement;
+    let t = localStorage.getItem('hmx-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    function apply(th) { h.setAttribute('data-theme', th); ti.setAttribute('data-lucide', th==='dark'?'sun':'moon'); lucide.createIcons(); }
+    apply(t);
+    tf.addEventListener('click', () => { t = t==='dark'?'light':'dark'; apply(t); localStorage.setItem('hmx-theme', t); });
+
+    const observer = new IntersectionObserver((es) => {
+      es.forEach(e => { if (e.isIntersecting) { 
+        e.target.style.opacity = 1; 
+        e.target.style.transform = "translateY(0) scale(1)"; 
+        e.target.style.filter = "blur(0px)";
+      }});
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.reveal, .reveal-text').forEach(el => { 
+      el.style.opacity = 0; 
+      el.style.transform = "translateY(24px) scale(0.98)"; 
+      el.style.filter = "blur(8px)";
+      el.style.transition = "all 0.6s cubic-bezier(0.16, 1, 0.3, 1)"; 
+      observer.observe(el); 
+    });
+
+    const st = document.getElementById('simTerm');
+    const cmds = ["> Establishing socket...", "> Transmitting payload... [OK]", "> Syncing nodes...", "> Data validated. [OK]"];
+    let i=0;
+    setInterval(() => {
+        let d = document.createElement('div');
+        d.className = 'term-line';
+        d.innerHTML = cmds[i % cmds.length];
+        st.appendChild(d);
+        if(st.childElementCount > 6) st.removeChild(st.firstChild);
+        i++;
+    }, 1500);
+
+    // Video Logic (Fractal HLS)
+    const video = document.getElementById('bgVideo');
+    const videoSrc = 'https://stream.mux.com/s8pMcOvMQXc4GD6AX4e1o01xFogFxipmuKltNfSYza0200.m3u8';
+    
+    if (Hls.isSupported()) {
+      const hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 30 });
+      hls.loadSource(videoSrc);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, function() {
+        video.play().catch(e => console.log("Auto-play prevented", e));
+      });
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = videoSrc;
+      video.addEventListener('loadedmetadata', function() {
+        video.play().catch(e => console.log("Auto-play prevented", e));
+      });
+    }
+  </script>
+</body>
+</html>
